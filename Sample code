@@ -1,0 +1,126 @@
+using System;
+using System.Windows.Forms;
+
+namespace jaylopayroll
+{
+    public partial class Form1 : Form
+    {
+        public Form1()
+        {
+            InitializeComponent();
+        }
+
+        // Pseudocode plan:
+        // 1. Review calculation of 'adjPay', 'Min', and 'tax' for fed withholding.
+        // 2. Check if 'Min' is being calculated correctly for both S and M status.
+        // 3. Ensure the correct bracket and formula are used for the given input.
+        // 4. Validate the calculation for paycheck: pay - Fica - fed.
+        // 5. Adjust the code if any logic error is found in the tax calculation.
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            string empName = "";
+            double hrWage = 0.0;
+            double hrsWorked = 0.0;
+            int exemptions = 0;
+            double prevPay = 0.0;
+            double pay = 0.0;
+            double totalPay = 0.0;
+            double Fica = 0.0;
+            double fed = 0.0;
+            double paycheck = 0.0;
+            double socialSecurity = 0;
+            double medicare = 0;
+            double sum = 0;
+            const double WAGE_BASE = 90000;
+
+            empName = txtEmpName.Text;
+            hrWage = double.Parse(hrwage.Text);
+            hrsWorked = double.Parse(hrworked.Text);
+            exemptions = int.Parse(textBox6.Text);
+            prevPay = double.Parse(textBox5.Text);
+
+            if (hrsWorked <= 40)
+                pay = hrsWorked * hrWage;
+            else
+                pay = 40 * hrWage + (hrsWorked - 40) * 1.5 * hrWage;
+
+            totalPay = prevPay + pay;
+
+            if (prevPay >= WAGE_BASE)
+                socialSecurity = 0;
+            else
+                socialSecurity = 0.062 * Math.Min(pay, WAGE_BASE - prevPay);
+
+            medicare = Convert.ToDouble(0.0145 * pay);
+            sum = socialSecurity + medicare;
+            Fica = Math.Round(sum, 2);
+            double adjPay = pay - (61.54 * exemptions);
+            if (adjPay < 0)
+                adjPay = 0;
+
+            string mStatus = radioButtonSingle.Checked ? "S" : "M";
+            double tax = 0;
+            double Min = 0;
+
+            // Correction: Min should be adjPay - 51 for S, adjPay - 154 for M
+            if (mStatus == "S")
+                Min = adjPay - 51;
+            else
+                Min = adjPay - 154;
+
+            switch (mStatus)
+            {
+                case "S":
+                    if (adjPay < 51)
+                        tax = 0;
+                    else if (adjPay <= 188)
+                        tax = (Min * 0.10) - 5.10;
+                    else if (adjPay <= 606)
+                        tax = 13.70 + (0.15 * (adjPay - 188));
+                    else if (adjPay <= 1341)
+                        tax = 76.40 + (0.25 * (adjPay - 606));
+                    else if (adjPay <= 2922)
+                        tax = 260.15 + (0.28 * (adjPay - 1341));
+                    else if (adjPay <= 6313)
+                        tax = 702.83 + (0.33 * (adjPay - 2922));
+                    else
+                        tax = 1821.86 + (0.35 * (adjPay - 6313));
+                    break;
+
+                case "M":
+                    if (adjPay < 154)
+                        tax = 0;
+                    else if (adjPay <= 435)
+                        tax = (Min * 0.10) - 15.40;
+                    else if (adjPay <= 1273)
+                        tax = 28.10 + (0.15 * (adjPay - 435));
+                    else if (adjPay <= 2322)
+                        tax = 153.80 + (0.25 * (adjPay - 1273));
+                    else if (adjPay <= 3646)
+                        tax = 416.05 + (0.28 * (adjPay - 2322));
+                    else if (adjPay <= 6409)
+                        tax = 786.77 + (0.33 * (adjPay - 3646));
+                    else
+                        tax = 1698.56 + (0.35 * (adjPay - 6409));
+                    break;
+            }
+
+            fed = Math.Round(tax, 2);
+            paycheck = Math.Round(pay - Fica - fed, 2);
+
+            lstResults.Items.Clear();
+            lstResults.Items.Add("Payroll results for " + empName);
+            lstResults.Items.Add("");
+            lstResults.Items.Add("Gross pay this period:   " + string.Format("{0:C}", pay));
+            lstResults.Items.Add("");
+            lstResults.Items.Add("Year-to-date earnings:   " + string.Format("{0:C}", totalPay));
+            lstResults.Items.Add("");
+            lstResults.Items.Add("FICA tax this period:    " + string.Format("{0:C}", Fica));
+            lstResults.Items.Add("");
+            lstResults.Items.Add("Income tax withheld:     " + string.Format("{0:C}", fed));
+            lstResults.Items.Add("");
+            lstResults.Items.Add("Net pay (check amount):  " + string.Format("{0:C}", paycheck));
+        }
+    }
+}
